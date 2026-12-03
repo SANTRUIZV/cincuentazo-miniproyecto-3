@@ -16,7 +16,7 @@ module com.example.cincuentazo {
     // exports com.example.cincuentazo.model.player;
     // exports com.example.cincuentazo.model.game;
     // exports com.example.cincuentazo.model.threads;
-    // exports com.example.cincuentazo.view;
-    // opens com.example.cincuentazo.controller to javafx.fxml;
-    // exports com.example.cincuentazo.controller;
+    exports com.example.cincuentazo.view;
+    opens com.example.cincuentazo.controller to javafx.fxml;
+    exports com.example.cincuentazo.controller;
 }
