@@ -6,6 +6,7 @@ import com.example.cincuentazo.model.deck.Table;
 import com.example.cincuentazo.model.exceptions.EmptyDeckException;
 import com.example.cincuentazo.model.exceptions.InvalidCardPlayException;
 import com.example.cincuentazo.model.player.*;
+import com.example.cincuentazo.model.threads.MachineTurnThread;
 
 import javafx.application.Platform;
 import java.util.ArrayList;
@@ -22,6 +23,7 @@ public class Game implements IGame {
     private int currentPlayerIndex;
     private boolean waitingForDraw;
     private boolean gameOver;
+    private MachineTurnThread machineTurnThread;
     public Game() {
         this.deck = new Deck();
         this.table = new Table();
@@ -34,7 +36,7 @@ public class Game implements IGame {
             throw new IllegalArgumentException(
                     "Debe haber entre 1 y 3 máquinas");
         }
-
+        stopMachineTurn();
         deck = new Deck();
         table = new Table();
 
@@ -248,7 +250,13 @@ public class Game implements IGame {
             Player player = players.get(currentPlayerIndex);
 
             if (player.hasPlayableCard(table.getSum())) {
+
                 notifyTurnChanged();
+
+                if (currentPlayerIndex != 0) {
+                    startMachineTurn();
+                }
+
                 return;
             }
 
@@ -292,12 +300,114 @@ public class Game implements IGame {
 
         if (activePlayers == 1) {
             gameOver = true;
+            stopMachineTurn();
             notifyGameOver(winnerIndex);
             return true;
+
         }
 
         return false;
     }
+    private void playMachineCard() {
+
+        if (gameOver || currentPlayerIndex == 0
+                || waitingForDraw) {
+            return;
+        }
+
+        MachinePlayer machine =
+                (MachinePlayer) players.get(currentPlayerIndex);
+
+        int cardIndex = machine.chooseCard(table.getSum());
+
+        if (cardIndex < 0 || cardIndex >= machine.getHandSize()) {
+            throw new IllegalStateException(
+                    "La máquina no seleccionó una carta válida");
+        }
+
+        Card card = machine.getHand().get(cardIndex);
+
+        try {
+            table.play(card);
+            machine.removeCard(cardIndex);
+
+            waitingForDraw = true;
+
+            notifyTableChanged();
+            notifyHandChanged(currentPlayerIndex);
+
+        } catch (InvalidCardPlayException e) {
+            throw new IllegalStateException(
+                    "Jugada inválida de la máquina", e);
+        }
+    }
+
+    private void machineDrawCard() {
+
+        if (gameOver || currentPlayerIndex == 0
+                || !waitingForDraw) {
+            return;
+        }
+
+        Player machine = players.get(currentPlayerIndex);
+
+        machine.addCard(drawFromDeck());
+
+        waitingForDraw = false;
+
+        notifyHandChanged(currentPlayerIndex);
+
+        advanceTurn();
+    }
+    private void startMachineTurn() {
+
+        stopMachineTurn();
+
+        if (gameOver || currentPlayerIndex == 0) {
+            return;
+        }
+
+        machineTurnThread = new MachineTurnThread(
+
+                () -> {
+                    Thread source = Thread.currentThread();
+
+                    Platform.runLater(() -> {
+                        if (machineTurnThread == source) {
+                            playMachineCard();
+                        }
+                    });
+                },
+
+                () -> {
+                    Thread source = Thread.currentThread();
+
+                    Platform.runLater(() -> {
+                        if (machineTurnThread == source) {
+                            machineDrawCard();
+                        }
+                    });
+                }
+        );
+
+        machineTurnThread.start();
+    }
+
+    private void stopMachineTurn() {
+
+        if (machineTurnThread != null) {
+            machineTurnThread.interrupt();
+            machineTurnThread = null;
+        }
+    }
+    public void stop() {
+
+        gameOver = true;
+
+        stopMachineTurn();
+    }
+
+
 
 
 }
