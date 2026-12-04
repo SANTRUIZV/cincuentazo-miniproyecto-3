@@ -1,0 +1,303 @@
+package com.example.cincuentazo.model.game;
+
+import com.example.cincuentazo.model.card.Card;
+import com.example.cincuentazo.model.deck.Deck;
+import com.example.cincuentazo.model.deck.Table;
+import com.example.cincuentazo.model.exceptions.EmptyDeckException;
+import com.example.cincuentazo.model.exceptions.InvalidCardPlayException;
+import com.example.cincuentazo.model.player.*;
+
+import javafx.application.Platform;
+import java.util.ArrayList;
+import java.util.List;
+
+public class Game implements IGame {
+
+    private Deck deck;
+    private Table table;
+
+    private final List<Player> players = new ArrayList<>();
+    private final List<IGameObserver> observers = new ArrayList<>();
+
+    private int currentPlayerIndex;
+    private boolean waitingForDraw;
+    private boolean gameOver;
+    public Game() {
+        this.deck = new Deck();
+        this.table = new Table();
+    }
+
+    @Override
+    public void start(int machines) {
+
+        if (machines < 1 || machines > 3) {
+            throw new IllegalArgumentException(
+                    "Debe haber entre 1 y 3 máquinas");
+        }
+
+        deck = new Deck();
+        table = new Table();
+
+        players.clear();
+
+        currentPlayerIndex = 0;
+        waitingForDraw = false;
+        gameOver = false;
+
+        deck.shuffle();
+
+        players.add(new HumanPlayer());
+
+        for (int i = 0; i < machines; i++) {
+            players.add(
+                    new MachinePlayer(new SafestCardStrategy()));
+        }
+
+        for (Player player : players) {
+            for (int i = 0; i < 4; i++) {
+                player.addCard(deck.draw());
+            }
+        }
+
+        table.placeInitialCard(deck.draw());
+        notifyTableChanged();
+
+        for (int i = 0; i < players.size(); i++) {
+            notifyHandChanged(i);
+        }
+
+        checkCurrentTurn();
+    }
+    @Override
+    public List<Card> getHumanHand() {
+        return players.get(0).getHand();
+    }
+
+    @Override
+    public int getMachineHandSize(int machineIndex) {
+        return players.get(machineIndex).getHandSize();
+    }
+
+    @Override
+    public Card getTopCard() {
+        return table.getTopCard();
+    }
+
+    @Override
+    public int getTableSum() {
+        return table.getSum();
+    }
+
+    @Override
+    public int getDeckSize() {
+        return deck.size();
+    }
+
+    @Override
+    public int getCurrentPlayerIndex() {
+        return currentPlayerIndex;
+    }
+
+    @Override
+    public boolean isEliminated(int playerIndex) {
+        return players.get(playerIndex).isEliminated();
+    }
+    @Override
+    public void addObserver(IGameObserver observer) {
+        observers.add(observer);
+    }
+
+    private void notifyTableChanged() {
+        Card top = table.getTopCard();
+        int sum = table.getSum();
+
+        for (IGameObserver observer : observers) {
+            Platform.runLater(() ->
+                    observer.onTableChanged(top, sum));
+        }
+    }
+
+    private void notifyHandChanged(int playerIndex) {
+        for (IGameObserver observer : observers) {
+            Platform.runLater(() ->
+                    observer.onHandChanged(playerIndex));
+        }
+    }
+
+    private void notifyTurnChanged() {
+        int playerIndex = currentPlayerIndex;
+
+        for (IGameObserver observer : observers) {
+            Platform.runLater(() ->
+                    observer.onTurnChanged(playerIndex));
+        }
+    }
+
+    private void notifyPlayerEliminated(int playerIndex) {
+        for (IGameObserver observer : observers) {
+            Platform.runLater(() ->
+                    observer.onPlayerEliminated(playerIndex));
+        }
+    }
+
+    private void notifyGameOver(int winnerIndex) {
+        for (IGameObserver observer : observers) {
+            Platform.runLater(() ->
+                    observer.onGameOver(winnerIndex));
+        }
+    }
+
+    private void notifyTimeChanged(String time) {
+        for (IGameObserver observer : observers) {
+            Platform.runLater(() ->
+                    observer.onTimeChanged(time));
+        }
+    }
+
+
+    @Override
+    public void playHumanCard(int handIndex)
+            throws InvalidCardPlayException {
+
+        if (gameOver || currentPlayerIndex != 0) {
+            throw new IllegalStateException(
+                    "No es el turno del humano");
+        }
+
+        if (waitingForDraw) {
+            throw new IllegalStateException(
+                    "Primero debes tomar una carta");
+        }
+
+        Player human = players.get(0);
+
+        if (handIndex < 0 || handIndex >= human.getHandSize()) {
+            throw new InvalidCardPlayException(
+                    "Índice de carta inválido");
+        }
+
+        Card card = human.getHand().get(handIndex);
+
+        table.play(card);
+        human.removeCard(handIndex);
+
+        waitingForDraw = true;
+
+        notifyTableChanged();
+        notifyHandChanged(0);
+    }
+
+    @Override
+    public void humanDrawCard() {
+
+        if (gameOver || currentPlayerIndex != 0) {
+            throw new IllegalStateException(
+                    "No es el turno del humano");
+        }
+
+        if (!waitingForDraw) {
+            throw new IllegalStateException(
+                    "Primero debes jugar una carta");
+        }
+
+        Player human = players.get(0);
+
+        human.addCard(drawFromDeck());
+
+        waitingForDraw = false;
+
+        notifyHandChanged(0);
+
+        advanceTurn();
+    }
+    private Card drawFromDeck() {
+
+        if (deck.isEmpty()) {
+            deck.refillFrom(table.takeAllButTop());
+        }
+
+        try {
+            return deck.draw();
+
+        } catch (EmptyDeckException e) {
+            throw new IllegalStateException(
+                    "No hay cartas disponibles para robar", e);
+        }
+    }
+    private void advanceTurn() {
+
+        if (gameOver || checkWinner()) {
+            return;
+        }
+
+        do {
+            currentPlayerIndex =
+                    (currentPlayerIndex + 1) % players.size();
+
+        } while (players.get(currentPlayerIndex).isEliminated());
+
+        waitingForDraw = false;
+
+        checkCurrentTurn();
+    }
+
+    private void checkCurrentTurn() {
+
+        while (!gameOver) {
+
+            Player player = players.get(currentPlayerIndex);
+
+            if (player.hasPlayableCard(table.getSum())) {
+                notifyTurnChanged();
+                return;
+            }
+
+            eliminatePlayer(currentPlayerIndex);
+
+            if (checkWinner()) {
+                return;
+            }
+
+            do {
+                currentPlayerIndex =
+                        (currentPlayerIndex + 1) % players.size();
+
+            } while (players.get(currentPlayerIndex).isEliminated());
+        }
+    }
+    private void eliminatePlayer(int playerIndex) {
+
+        Player player = players.get(playerIndex);
+
+        deck.addToBottom(player.getHand());
+
+        player.clearHand();
+        player.setEliminated(true);
+
+        notifyHandChanged(playerIndex);
+        notifyPlayerEliminated(playerIndex);
+    }
+    private boolean checkWinner() {
+
+        int activePlayers = 0;
+        int winnerIndex = -1;
+
+        for (int i = 0; i < players.size(); i++) {
+
+            if (!players.get(i).isEliminated()) {
+                activePlayers++;
+                winnerIndex = i;
+            }
+        }
+
+        if (activePlayers == 1) {
+            gameOver = true;
+            notifyGameOver(winnerIndex);
+            return true;
+        }
+
+        return false;
+    }
+
+
+}
