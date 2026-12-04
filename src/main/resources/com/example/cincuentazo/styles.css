@@ -1,0 +1,135 @@
+/*
+ * Estilos de la ventana de juego del Cincuentazo.
+ *
+ * Clases usadas desde game-view.fxml y por el controlador:
+ *   .card-view.playable      carta que se puede jugar en el turno actual
+ *   .card-view.not-playable  carta que haría pasar la suma de 50
+ *   .player-pane.current-turn jugador que tiene el turno
+ *   .player-pane.eliminated  jugador que ya quedó eliminado
+ */
+
+.game-root {
+    -fx-background-color: linear-gradient(to bottom right,
+            #082f24, #0b3d2e 45%, #14724f);
+    -fx-font-family: "Segoe UI", "System";
+}
+
+.top-area {
+    -fx-padding: 10 16 4 16;
+}
+
+.status-bar {
+    -fx-padding: 0 8 0 8;
+}
+
+.turn-label {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+.timer-label {
+    -fx-text-fill: #ffe8a3;
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+.section-title {
+    -fx-text-fill: #d7f5e6;
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+}
+
+.side-area {
+    -fx-padding: 12 12 12 12;
+}
+
+.top-machines {
+    -fx-padding: 2 0 0 0;
+}
+
+.player-pane {
+    -fx-background-color: rgba(255, 255, 255, 0.10);
+    -fx-background-radius: 14;
+    -fx-border-radius: 14;
+    -fx-border-color: transparent;
+    -fx-border-width: 2;
+    -fx-padding: 10 14 12 14;
+}
+
+.player-pane.current-turn {
+    -fx-border-color: #ffd54f;
+    -fx-effect: dropshadow(gaussian, rgba(255, 213, 79, 0.75), 18, 0.45, 0, 0);
+}
+
+.player-pane.eliminated {
+    -fx-opacity: 0.45;
+}
+
+.player-name {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 14px;
+    -fx-font-weight: bold;
+}
+
+.player-name.eliminated {
+    -fx-text-fill: #b0b0b0;
+    -fx-font-style: italic;
+}
+
+.machine-hand,
+.human-hand {
+    -fx-padding: 4 0 0 0;
+}
+
+.card-view {
+    -fx-cursor: default;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.45), 8, 0.25, 0, 3);
+}
+
+.card-view.playable {
+    -fx-cursor: hand;
+}
+
+.card-view.playable:hover {
+    -fx-scale-x: 1.10;
+    -fx-scale-y: 1.10;
+    -fx-effect: dropshadow(gaussian, rgba(255, 213, 79, 0.95), 22, 0.55, 0, 0);
+}
+
+.card-view.not-playable {
+    -fx-opacity: 0.35;
+    -fx-effect: dropshadow(gaussian, rgba(150, 150, 150, 0.85), 8, 0.2, 0, 0);
+}
+
+.table-area {
+    -fx-padding: 20 40 20 40;
+}
+
+.deck-pane,
+.table-pile {
+    -fx-alignment: center;
+    -fx-spacing: 8;
+}
+
+.deck-counter {
+    -fx-text-fill: #ffe8a3;
+    -fx-font-size: 15px;
+    -fx-font-weight: bold;
+}
+
+.sum-label {
+    -fx-text-fill: #ffffff;
+    -fx-font-size: 46px;
+    -fx-font-weight: bold;
+    -fx-effect: dropshadow(gaussian, rgba(0, 0, 0, 0.55), 12, 0.35, 0, 3);
+}
+
+.human-area {
+    -fx-padding: 8 20 16 20;
+}
+
+.hint-label {
+    -fx-text-fill: #ffe8a3;
+    -fx-font-size: 12px;
+}

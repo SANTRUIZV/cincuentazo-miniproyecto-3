@@ -116,4 +116,4 @@ src/test/java/com/example/cincuentazo/
 
 ## Créditos
 
-<!-- Poner aquí la fuente y la licencia de las imágenes de las cartas. -->
+- **Imágenes de las cartas:** las 52 cartas y el reverso (`back.png`) fueron generadas para este proyecto con formas y colores propios; no provienen de una baraja externa. Están en `src/main/resources/com/example/cincuentazo/images/` y se nombran igual que `Card.getImageName()` (por ejemplo `AS.png`, `10D.png`, `QH.png`).
