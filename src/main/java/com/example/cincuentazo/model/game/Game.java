@@ -7,6 +7,7 @@ import com.example.cincuentazo.model.exceptions.EmptyDeckException;
 import com.example.cincuentazo.model.exceptions.InvalidCardPlayException;
 import com.example.cincuentazo.model.player.*;
 import com.example.cincuentazo.model.threads.MachineTurnThread;
+import com.example.cincuentazo.model.threads.GameClockThread;
 
 import javafx.application.Platform;
 import java.util.ArrayList;
@@ -24,6 +25,7 @@ public class Game implements IGame {
     private boolean waitingForDraw;
     private boolean gameOver;
     private MachineTurnThread machineTurnThread;
+    private GameClockThread gameClockThread;
     public Game() {
         this.deck = new Deck();
         this.table = new Table();
@@ -37,6 +39,7 @@ public class Game implements IGame {
                     "Debe haber entre 1 y 3 máquinas");
         }
         stopMachineTurn();
+        stopClock();
         deck = new Deck();
         table = new Table();
 
@@ -68,6 +71,7 @@ public class Game implements IGame {
             notifyHandChanged(i);
         }
 
+        startClock();
         checkCurrentTurn();
     }
     @Override
@@ -299,11 +303,15 @@ public class Game implements IGame {
         }
 
         if (activePlayers == 1) {
-            gameOver = true;
-            stopMachineTurn();
-            notifyGameOver(winnerIndex);
-            return true;
 
+            gameOver = true;
+
+            stopMachineTurn();
+            stopClock();
+
+            notifyGameOver(winnerIndex);
+
+            return true;
         }
 
         return false;
@@ -405,7 +413,36 @@ public class Game implements IGame {
         gameOver = true;
 
         stopMachineTurn();
+        stopClock();
     }
+    private void startClock() {
+
+        stopClock();
+
+        gameClockThread = new GameClockThread(time -> {
+
+            Thread source = Thread.currentThread();
+
+            Platform.runLater(() -> {
+
+                if (gameClockThread == source && !gameOver) {
+                    notifyTimeChanged(time);
+                }
+            });
+        });
+
+        gameClockThread.start();
+    }
+
+    private void stopClock() {
+
+        if (gameClockThread != null) {
+
+            gameClockThread.stopRunning();
+            gameClockThread = null;
+        }
+    }
+
 
 
 
