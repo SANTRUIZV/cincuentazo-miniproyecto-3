@@ -1,5 +1,6 @@
 package com.example.cincuentazo;
 
+import com.example.cincuentazo.view.WelcomeStage;
 import javafx.application.Application;
 import javafx.stage.Stage;
 
@@ -14,16 +15,16 @@ import javafx.stage.Stage;
 public class Main extends Application {
 
     /**
-     * Abre la ventana principal del juego.
+     * Abre la ventana de inicio del juego.
      * <p>
-     * Por ahora muestra una ventana vacía. Cuando exista {@code WelcomeStage}
-     * se reemplaza por {@code WelcomeStage.getInstance().show()}.
+     * La ventana se obtiene con {@code WelcomeStage.getInstance()}, que
+     * aplica el patrón Holder, y luego se muestra.
      *
-     * @param stage ventana que entrega JavaFX
+     * @param stage ventana que entrega JavaFX (no se usa; la ventana de
+     *              inicio se crea y administra con el patrón Holder)
      */
     @Override
     public void start(Stage stage) {
-        stage.setTitle("Cincuentazo");
-        stage.show();
+        WelcomeStage.getInstance().show();
     }
 }

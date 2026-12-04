@@ -1,0 +1,77 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.RadioButton?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.ToggleGroup?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+<?import java.lang.Integer?>
+
+<StackPane xmlns="http://javafx.com/javafx/21"
+           xmlns:fx="http://javafx.com/fxml/1"
+           fx:controller="com.example.cincuentazo.controller.WelcomeController"
+           prefWidth="600.0" prefHeight="560.0"
+           style="-fx-background-color: linear-gradient(to bottom right, #0b3d2e, #14724f);">
+
+    <fx:define>
+        <ToggleGroup fx:id="machinesGroup"/>
+    </fx:define>
+
+    <VBox alignment="CENTER" spacing="16.0" maxWidth="470.0"
+          style="-fx-background-color: rgba(255, 255, 255, 0.96);
+                 -fx-background-radius: 18;
+                 -fx-padding: 30;"
+          StackPane.alignment="CENTER">
+
+        <Label text="Cincuentazo" textFill="#0b3d2e">
+            <font>
+                <Font name="System Bold" size="34.0"/>
+            </font>
+        </Label>
+
+        <Label maxWidth="410.0" wrapText="true" textAlignment="CENTER"
+               style="-fx-font-size: 13px; -fx-text-fill: #23352e;"
+               text="Cada jugador recibe 4 cartas y pone una sobre la mesa sin que la suma pase de 50. El 9 vale 0, la J, Q y K restan 10, y el As suma 10 (o 1 si no cabe). Si no puedes jugar una carta, quedas eliminado. Gana el último jugador que quede."/>
+
+        <Separator/>
+
+        <Label text="¿Contra cuántas máquinas quieres jugar?"
+               style="-fx-font-size: 16px; -fx-font-weight: bold; -fx-text-fill: #0b3d2e;"/>
+
+        <HBox alignment="CENTER" spacing="22.0">
+            <RadioButton fx:id="oneMachine" text="1 máquina" toggleGroup="$machinesGroup">
+                <userData>
+                    <Integer fx:value="1"/>
+                </userData>
+            </RadioButton>
+            <RadioButton fx:id="twoMachines" text="2 máquinas" toggleGroup="$machinesGroup">
+                <userData>
+                    <Integer fx:value="2"/>
+                </userData>
+            </RadioButton>
+            <RadioButton fx:id="threeMachines" text="3 máquinas" toggleGroup="$machinesGroup">
+                <userData>
+                    <Integer fx:value="3"/>
+                </userData>
+            </RadioButton>
+        </HBox>
+
+        <Button fx:id="startButton" text="Iniciar juego" disable="true"
+                onAction="#handleStartGame" prefWidth="180.0"
+                style="-fx-font-size: 15px; -fx-font-weight: bold;
+                       -fx-background-color: #14724f; -fx-text-fill: white;
+                       -fx-background-radius: 10; -fx-padding: 10 24 10 24;"/>
+
+        <Label fx:id="statusLabel" text="" textFill="#8a1c1c"
+               style="-fx-font-size: 12px;"/>
+
+        <padding>
+            <Insets bottom="6.0" left="6.0" right="6.0" top="6.0"/>
+        </padding>
+    </VBox>
+</StackPane>
