@@ -54,6 +54,9 @@ public class GameController implements IGameObserver {
     /** Clase CSS de un jugador eliminado. */
     private static final String ELIMINATED = "eliminated";
 
+    /** Clase CSS que resalta el mazo cuando se puede tomar una carta. */
+    private static final String DRAWABLE = "drawable";
+
     /** Etiqueta con el turno actual. */
     @FXML
     private Label turnLabel;
@@ -118,6 +121,10 @@ public class GameController implements IGameObserver {
     @FXML
     private Label deckCounterLabel;
 
+    /** Contenedor del mazo, usado para resaltarlo cuando se puede tomar. */
+    @FXML
+    private VBox deckPane;
+
     /** Suma actual de la mesa. */
     @FXML
     private Label sumLabel;
@@ -181,6 +188,9 @@ public class GameController implements IGameObserver {
 
     /**
      * Inicia una partida y conecta el controlador con el modelo.
+     * <p>
+     * Si el controlador ya tenía una partida, primero detiene sus hilos para
+     * no dejar procesos de la partida anterior.
      *
      * @param owner    ventana que mostrará la partida
      * @param machines cantidad de máquinas (1 a 3)
@@ -199,6 +209,8 @@ public class GameController implements IGameObserver {
         if (game == null) {
             game = new Game();
             game.addObserver(this);
+        } else if (game instanceof Game) {
+            ((Game) game).stop();
         }
 
         active = true;
@@ -293,7 +305,12 @@ public class GameController implements IGameObserver {
     }
 
     /**
-     * {@inheritDoc}
+     * Marca al jugador eliminado y muestra el aviso correspondiente.
+     * <p>
+     * Si el humano queda eliminado, las máquinas siguen jugando y el aviso
+     * del ganador se muestra al terminar la partida. Para no acumular
+     * diálogos mientras el humano observa, las eliminaciones de las máquinas
+     * no abren otra alerta cuando el humano ya fue eliminado.
      */
     @Override
     public void onPlayerEliminated(int playerIndex) {
@@ -312,8 +329,10 @@ public class GameController implements IGameObserver {
             if (playerIndex == HUMAN_INDEX) {
                 hintLabel.setText(
                         "Quedaste eliminado. Las máquinas siguen jugando.");
-                alertBox.showHumanEliminated();
-            } else {
+                if (machines > 1) {
+                    alertBox.showHumanEliminated();
+                }
+            } else if (!eliminationNotified[HUMAN_INDEX]) {
                 alertBox.showPlayerEliminated(playerIndex);
             }
         });
@@ -412,6 +431,7 @@ public class GameController implements IGameObserver {
         tableCardView.showBack();
         deckCardView.showBack();
         deckCardView.setCursor(Cursor.DEFAULT);
+        toggleStyleClass(deckPane, DRAWABLE, false);
         sumLabel.setText("Suma: 0");
         deckCounterLabel.setText("52 cartas");
         turnLabel.setText("Turno: Tú");
@@ -551,11 +571,13 @@ public class GameController implements IGameObserver {
     }
 
     /**
-     * Actualiza el cursor del mazo según si se puede tomar una carta.
+     * Actualiza el cursor y el resaltado del mazo según si se puede tomar una
+     * carta.
      */
     private void updateDeckInteraction() {
         boolean canDraw = isHumanTurn() && awaitingDraw && !gameEnded;
         deckCardView.setCursor(canDraw ? Cursor.HAND : Cursor.DEFAULT);
+        toggleStyleClass(deckPane, DRAWABLE, canDraw);
     }
 
     /**
@@ -589,7 +611,9 @@ public class GameController implements IGameObserver {
     }
 
     /**
-     * Marca o desmarca visualmente a un jugador eliminado.
+     * Marca o desmarca visualmente a un jugador eliminado. Al marcarlo también
+     * se le quita el resaltado de turno, porque un jugador eliminado ya no
+     * juega.
      *
      * @param playerIndex índice del jugador
      * @param eliminated  {@code true} si quedó eliminado
@@ -600,6 +624,9 @@ public class GameController implements IGameObserver {
 
         if (pane != null) {
             toggleStyleClass(pane, ELIMINATED, eliminated);
+            if (eliminated) {
+                pane.getStyleClass().remove(CURRENT_TURN);
+            }
         }
         if (name != null) {
             toggleStyleClass(name, ELIMINATED, eliminated);
