@@ -8,17 +8,18 @@
 <?import javafx.scene.layout.VBox?>
 
 <!--
-    Ventana de juego (HU-2).
+    Ventana de juego (HU-2 y J4).
     Estructura general con BorderPane:
       - arriba: indicador de turno, cronómetro y la primera máquina;
       - izquierda y derecha: las otras dos máquinas (se ocultan si hay menos);
       - centro: mazo con contador, carta visible de la mesa y suma;
       - abajo: mano del jugador humano.
-    Las cartas son CardView, que muestran el reverso hasta que el controlador
-    les asigne una carta del modelo.
+    Las cartas son CardView; GameController las llena con las cartas del
+    modelo y aplica las clases CSS de styles.css.
 -->
 <BorderPane xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
+            fx:controller="com.example.cincuentazo.controller.GameController"
             fx:id="gameRoot"
             prefWidth="1100.0" prefHeight="760.0"
             styleClass="game-root">
@@ -49,7 +50,8 @@
     </top>
 
     <left>
-        <VBox alignment="CENTER" styleClass="side-area">
+        <VBox fx:id="machine2Container" alignment="CENTER"
+              styleClass="side-area">
             <VBox fx:id="machine2Pane" alignment="CENTER" spacing="6.0"
                   styleClass="player-pane">
                 <Label fx:id="machine2Name" text="Máquina 2"
@@ -66,7 +68,8 @@
     </left>
 
     <right>
-        <VBox alignment="CENTER" styleClass="side-area">
+        <VBox fx:id="machine3Container" alignment="CENTER"
+              styleClass="side-area">
             <VBox fx:id="machine3Pane" alignment="CENTER" spacing="6.0"
                   styleClass="player-pane">
                 <Label fx:id="machine3Name" text="Máquina 3"
