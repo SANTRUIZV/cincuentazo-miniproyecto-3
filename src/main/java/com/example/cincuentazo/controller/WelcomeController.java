@@ -1,5 +1,7 @@
 package com.example.cincuentazo.controller;
 
+import com.example.cincuentazo.view.GameStage;
+import com.example.cincuentazo.view.WelcomeStage;
 import javafx.event.ActionEvent;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
@@ -11,9 +13,9 @@ import javafx.scene.control.ToggleGroup;
  * Controlador de la ventana de inicio ({@code welcome-view.fxml}).
  * <p>
  * Se encarga de habilitar el botón "Iniciar juego" solo cuando el jugador
- * elige entre 1 y 3 máquinas, y de recibir la acción de inicio. La lógica
- * del modelo y la apertura de la ventana de juego no se manejan aquí:
- * corresponden a fases posteriores del proyecto.
+ * elige entre 1 y 3 máquinas y, al iniciar, oculta la ventana de bienvenida y
+ * abre la {@link GameStage} conectada con el modelo y el
+ * {@link GameController}.
  *
  * @author Juan Manuel Cadena
  * @version 1.0
@@ -74,9 +76,9 @@ public class WelcomeController {
     /**
      * Maneja el clic en el botón "Iniciar juego".
      * <p>
-     * Valida que se haya elegido una cantidad de máquinas entre 1 y 3 y
-     * deja preparado el arranque de la partida. La creación de la ventana
-     * de juego se conectará en una fase posterior.
+     * Valida que se haya elegido una cantidad de máquinas entre 1 y 3,
+     * oculta la ventana de inicio y abre la ventana de juego conectada con el
+     * modelo.
      *
      * @param event evento generado por el botón
      */
@@ -87,7 +89,12 @@ public class WelcomeController {
             statusLabel.setText("Elige entre 1 y 3 máquinas para jugar.");
             return;
         }
+
         statusLabel.setText("Partida preparada con " + machines
                 + (machines == 1 ? " máquina." : " máquinas."));
+
+        WelcomeStage.getInstance().hide();
+        GameStage gameStage = new GameStage(machines);
+        gameStage.show();
     }
 }
