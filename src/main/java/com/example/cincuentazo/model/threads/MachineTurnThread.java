@@ -2,11 +2,20 @@ package com.example.cincuentazo.model.threads;
 
 import java.util.concurrent.ThreadLocalRandom;
 
+/**
+ * Hilo demonio que ejecuta las acciones de jugar y robar con esperas aleatorias.
+ */
 public class MachineTurnThread extends Thread {
 
     private final Runnable playAction;
     private final Runnable drawAction;
 
+    /**
+     * Crea un hilo demonio para el turno automático.
+     *
+     * @param playAction acción de jugar una carta
+     * @param drawAction acción de robar una carta
+     */
     public MachineTurnThread(Runnable playAction,
                              Runnable drawAction) {
 
@@ -16,6 +25,9 @@ public class MachineTurnThread extends Thread {
         setDaemon(true);
     }
 
+    /**
+     * Espera, ejecuta la acción de jugar, espera nuevamente y ejecuta la acción de robar; conserva el estado de interrupción.
+     */
     @Override
     public void run() {
 
@@ -43,6 +55,11 @@ public class MachineTurnThread extends Thread {
         }
     }
 
+    /**
+     * Genera una espera aleatoria.
+     *
+     * @return duración en milisegundos entre 2000 y 4000 inclusive
+     */
     private int randomDelay() {
         return ThreadLocalRandom.current()
                 .nextInt(2000, 4001);
