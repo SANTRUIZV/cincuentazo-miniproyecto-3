@@ -87,7 +87,8 @@
 
     <center>
         <HBox alignment="CENTER" spacing="48.0" styleClass="table-area">
-            <VBox alignment="CENTER" spacing="8.0" styleClass="deck-pane">
+            <VBox fx:id="deckPane" alignment="CENTER" spacing="8.0"
+                  styleClass="deck-pane">
                 <Label text="Mazo" styleClass="section-title"/>
                 <CardView fx:id="deckCardView"/>
                 <Label fx:id="deckCounterLabel" text="52 cartas"
