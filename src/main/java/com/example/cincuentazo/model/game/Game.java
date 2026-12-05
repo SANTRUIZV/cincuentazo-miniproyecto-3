@@ -26,8 +26,19 @@ public class Game implements IGame {
     private boolean gameOver;
     private MachineTurnThread machineTurnThread;
     private GameClockThread gameClockThread;
+    private final Deck predefinedDeck;
+    private final boolean threadsEnabled;
     public Game() {
+        this.predefinedDeck = null;
+        this.threadsEnabled = true;
         this.deck = new Deck();
+        this.table = new Table();
+    }
+
+    public Game(Deck predefinedDeck) {
+        this.predefinedDeck = predefinedDeck;
+        this.threadsEnabled = false;
+        this.deck = predefinedDeck;
         this.table = new Table();
     }
 
@@ -40,7 +51,9 @@ public class Game implements IGame {
         }
         stopMachineTurn();
         stopClock();
-        deck = new Deck();
+        deck = predefinedDeck == null
+                ? new Deck()
+                : predefinedDeck;
         table = new Table();
 
         players.clear();
@@ -49,7 +62,9 @@ public class Game implements IGame {
         waitingForDraw = false;
         gameOver = false;
 
-        deck.shuffle();
+        if (predefinedDeck == null) {
+            deck.shuffle();
+        }
 
         players.add(new HumanPlayer());
 
@@ -71,7 +86,10 @@ public class Game implements IGame {
             notifyHandChanged(i);
         }
 
-        startClock();
+        if (threadsEnabled) {
+            startClock();
+        }
+
         checkCurrentTurn();
     }
     @Override
@@ -257,7 +275,7 @@ public class Game implements IGame {
 
                 notifyTurnChanged();
 
-                if (currentPlayerIndex != 0) {
+                if (currentPlayerIndex != 0 && threadsEnabled) {
                     startMachineTurn();
                 }
 
@@ -316,7 +334,7 @@ public class Game implements IGame {
 
         return false;
     }
-    private void playMachineCard() {
+    void playMachineCard() {
 
         if (gameOver || currentPlayerIndex == 0
                 || waitingForDraw) {
@@ -350,7 +368,7 @@ public class Game implements IGame {
         }
     }
 
-    private void machineDrawCard() {
+    void machineDrawCard() {
 
         if (gameOver || currentPlayerIndex == 0
                 || !waitingForDraw) {
