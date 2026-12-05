@@ -4,11 +4,17 @@ import com.example.cincuentazo.model.card.Card;
 import java.util.List;
 
 /**
- * Estrategia que selecciona la carta válida
- * que deja la suma de la mesa lo más baja posible.
+ * Estrategia que selecciona la carta válida que deja la suma más baja. En empate conserva la primera opción.
  */
 public class SafestCardStrategy implements IPlayStrategy {
 
+    /**
+     * Selecciona la primera carta válida que minimiza la suma.
+     *
+     * @param hand cartas disponibles
+     * @param currentSum suma actual de la mesa
+     * @return índice seleccionado o -1 si no hay una carta válida
+     */
     @Override
     public int chooseCard(List<Card> hand, int currentSum) {
 

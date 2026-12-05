@@ -13,6 +13,9 @@ import javafx.application.Platform;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Fachada del motor de Cincuentazo. Administra jugadores, mazo, mesa, turnos, observadores e hilos.
+ */
 public class Game implements IGame {
 
     private Deck deck;
@@ -26,11 +29,36 @@ public class Game implements IGame {
     private boolean gameOver;
     private MachineTurnThread machineTurnThread;
     private GameClockThread gameClockThread;
+    private final Deck predefinedDeck;
+    private final boolean threadsEnabled;
+    /**
+     * Crea un motor normal con los hilos habilitados.
+     */
     public Game() {
+        this.predefinedDeck = null;
+        this.threadsEnabled = true;
         this.deck = new Deck();
         this.table = new Table();
     }
 
+    /**
+     * Crea un motor de prueba sin hilos. El mazo recibido se consume directamente; usar una instancia por partida.
+     *
+     * @param predefinedDeck mazo ordenado para la prueba
+     */
+    public Game(Deck predefinedDeck) {
+        this.predefinedDeck = predefinedDeck;
+        this.threadsEnabled = false;
+        this.deck = predefinedDeck;
+        this.table = new Table();
+    }
+
+    /**
+     * Inicia una partida, reparte cuatro cartas por jugador y coloca la carta inicial.
+     *
+     * @param machines número de máquinas, entre 1 y 3
+     * @throws IllegalArgumentException si el número de máquinas está fuera del rango
+     */
     @Override
     public void start(int machines) {
 
@@ -40,7 +68,9 @@ public class Game implements IGame {
         }
         stopMachineTurn();
         stopClock();
-        deck = new Deck();
+        deck = predefinedDeck == null
+                ? new Deck()
+                : predefinedDeck;
         table = new Table();
 
         players.clear();
@@ -49,7 +79,9 @@ public class Game implements IGame {
         waitingForDraw = false;
         gameOver = false;
 
-        deck.shuffle();
+        if (predefinedDeck == null) {
+            deck.shuffle();
+        }
 
         players.add(new HumanPlayer());
 
@@ -71,48 +103,96 @@ public class Game implements IGame {
             notifyHandChanged(i);
         }
 
-        startClock();
+        if (threadsEnabled) {
+            startClock();
+        }
+
         checkCurrentTurn();
     }
+    /**
+     * Consulta las cartas del humano.
+     *
+     * @return copia de la mano humana
+     */
     @Override
     public List<Card> getHumanHand() {
         return players.get(0).getHand();
     }
 
+    /**
+     * Consulta el tamaño de la mano de una máquina.
+     *
+     * @param machineIndex índice de la máquina, desde 1
+     * @return número de cartas de la máquina
+     */
     @Override
     public int getMachineHandSize(int machineIndex) {
         return players.get(machineIndex).getHandSize();
     }
 
+    /**
+     * Consulta la carta visible de la mesa.
+     *
+     * @return carta superior de la mesa
+     */
     @Override
     public Card getTopCard() {
         return table.getTopCard();
     }
 
+    /**
+     * Consulta la suma acumulada.
+     *
+     * @return suma de la mesa
+     */
     @Override
     public int getTableSum() {
         return table.getSum();
     }
 
+    /**
+     * Consulta las cartas disponibles en el mazo.
+     *
+     * @return cantidad de cartas restantes
+     */
     @Override
     public int getDeckSize() {
         return deck.size();
     }
 
+    /**
+     * Consulta el índice del turno actual.
+     *
+     * @return índice del jugador en turno; cero representa al humano
+     */
     @Override
     public int getCurrentPlayerIndex() {
         return currentPlayerIndex;
     }
 
+    /**
+     * Consulta si un jugador está eliminado.
+     *
+     * @param playerIndex índice del jugador
+     * @return true si el jugador está eliminado
+     */
     @Override
     public boolean isEliminated(int playerIndex) {
         return players.get(playerIndex).isEliminated();
     }
+    /**
+     * Registra un observador del juego.
+     *
+     * @param observer observador que recibirá notificaciones
+     */
     @Override
     public void addObserver(IGameObserver observer) {
         observers.add(observer);
     }
 
+    /**
+     * Notifica la carta visible y la suma en el hilo de JavaFX.
+     */
     private void notifyTableChanged() {
         Card top = table.getTopCard();
         int sum = table.getSum();
@@ -123,6 +203,11 @@ public class Game implements IGame {
         }
     }
 
+    /**
+     * Notifica el cambio de mano en el hilo de JavaFX.
+     *
+     * @param playerIndex índice del jugador
+     */
     private void notifyHandChanged(int playerIndex) {
         for (IGameObserver observer : observers) {
             Platform.runLater(() ->
@@ -130,6 +215,9 @@ public class Game implements IGame {
         }
     }
 
+    /**
+     * Notifica el turno actual en el hilo de JavaFX.
+     */
     private void notifyTurnChanged() {
         int playerIndex = currentPlayerIndex;
 
@@ -139,6 +227,11 @@ public class Game implements IGame {
         }
     }
 
+    /**
+     * Notifica la eliminación en el hilo de JavaFX.
+     *
+     * @param playerIndex índice del eliminado
+     */
     private void notifyPlayerEliminated(int playerIndex) {
         for (IGameObserver observer : observers) {
             Platform.runLater(() ->
@@ -146,6 +239,11 @@ public class Game implements IGame {
         }
     }
 
+    /**
+     * Notifica el ganador en el hilo de JavaFX.
+     *
+     * @param winnerIndex índice del ganador
+     */
     private void notifyGameOver(int winnerIndex) {
         for (IGameObserver observer : observers) {
             Platform.runLater(() ->
@@ -153,6 +251,11 @@ public class Game implements IGame {
         }
     }
 
+    /**
+     * Notifica el tiempo en el hilo de JavaFX.
+     *
+     * @param time tiempo formateado
+     */
     private void notifyTimeChanged(String time) {
         for (IGameObserver observer : observers) {
             Platform.runLater(() ->
@@ -161,6 +264,13 @@ public class Game implements IGame {
     }
 
 
+    /**
+     * Juega una carta del humano y deja pendiente el robo.
+     *
+     * @param handIndex índice de la carta en la mano
+     * @throws InvalidCardPlayException si el índice o la jugada son inválidos
+     * @throws IllegalStateException si no corresponde jugar una carta
+     */
     @Override
     public void playHumanCard(int handIndex)
             throws InvalidCardPlayException {
@@ -179,7 +289,7 @@ public class Game implements IGame {
 
         if (handIndex < 0 || handIndex >= human.getHandSize()) {
             throw new InvalidCardPlayException(
-                    "Índice de carta inválido");
+                    "Indice de carta inválido");
         }
 
         Card card = human.getHand().get(handIndex);
@@ -193,6 +303,11 @@ public class Game implements IGame {
         notifyHandChanged(0);
     }
 
+    /**
+     * Roba una carta después de jugar y avanza el turno.
+     *
+     * @throws IllegalStateException si no corresponde robar o no hay cartas disponibles
+     */
     @Override
     public void humanDrawCard() {
 
@@ -216,6 +331,12 @@ public class Game implements IGame {
 
         advanceTurn();
     }
+    /**
+     * Roba una carta y recicla la mesa salvo su carta superior si el mazo está vacío.
+     *
+     * @return carta robada
+     * @throws IllegalStateException si no hay cartas disponibles
+     */
     private Card drawFromDeck() {
 
         if (deck.isEmpty()) {
@@ -230,6 +351,9 @@ public class Game implements IGame {
                     "No hay cartas disponibles para robar", e);
         }
     }
+    /**
+     * Avanza al siguiente jugador activo y comprueba su turno.
+     */
     private void advanceTurn() {
 
         if (gameOver || checkWinner()) {
@@ -247,6 +371,9 @@ public class Game implements IGame {
         checkCurrentTurn();
     }
 
+    /**
+     * Comprueba las jugadas disponibles, elimina jugadores sin opciones y activa el turno automático cuando corresponde.
+     */
     private void checkCurrentTurn() {
 
         while (!gameOver) {
@@ -257,7 +384,7 @@ public class Game implements IGame {
 
                 notifyTurnChanged();
 
-                if (currentPlayerIndex != 0) {
+                if (currentPlayerIndex != 0 && threadsEnabled) {
                     startMachineTurn();
                 }
 
@@ -277,6 +404,11 @@ public class Game implements IGame {
             } while (players.get(currentPlayerIndex).isEliminated());
         }
     }
+    /**
+     * Devuelve la mano al fondo del mazo, marca al jugador eliminado y notifica el cambio.
+     *
+     * @param playerIndex índice del jugador eliminado
+     */
     private void eliminatePlayer(int playerIndex) {
 
         Player player = players.get(playerIndex);
@@ -289,6 +421,11 @@ public class Game implements IGame {
         notifyHandChanged(playerIndex);
         notifyPlayerEliminated(playerIndex);
     }
+    /**
+     * Finaliza la partida y detiene los hilos cuando queda un solo jugador activo.
+     *
+     * @return true si se detectó un ganador
+     */
     private boolean checkWinner() {
 
         int activePlayers = 0;
@@ -316,7 +453,12 @@ public class Game implements IGame {
 
         return false;
     }
-    private void playMachineCard() {
+    /**
+     * Ejecuta la jugada de la máquina actual mediante su estrategia, si corresponde.
+     *
+     * @throws IllegalStateException si la estrategia selecciona una jugada inválida
+     */
+    void playMachineCard() {
 
         if (gameOver || currentPlayerIndex == 0
                 || waitingForDraw) {
@@ -330,7 +472,7 @@ public class Game implements IGame {
 
         if (cardIndex < 0 || cardIndex >= machine.getHandSize()) {
             throw new IllegalStateException(
-                    "La máquina no seleccionó una carta válida");
+                    "La maquina no selecciona una carta valida");
         }
 
         Card card = machine.getHand().get(cardIndex);
@@ -346,11 +488,14 @@ public class Game implements IGame {
 
         } catch (InvalidCardPlayException e) {
             throw new IllegalStateException(
-                    "Jugada inválida de la máquina", e);
+                    "Jugada invalida de la maquina", e);
         }
     }
 
-    private void machineDrawCard() {
+    /**
+     * Roba una carta para la máquina actual y avanza el turno, si corresponde.
+     */
+    void machineDrawCard() {
 
         if (gameOver || currentPlayerIndex == 0
                 || !waitingForDraw) {
@@ -367,6 +512,9 @@ public class Game implements IGame {
 
         advanceTurn();
     }
+    /**
+     * Inicia el hilo de turno y programa sus acciones en JavaFX.
+     */
     private void startMachineTurn() {
 
         stopMachineTurn();
@@ -401,6 +549,9 @@ public class Game implements IGame {
         machineTurnThread.start();
     }
 
+    /**
+     * Interrumpe el hilo de turno y elimina su referencia.
+     */
     private void stopMachineTurn() {
 
         if (machineTurnThread != null) {
@@ -408,6 +559,9 @@ public class Game implements IGame {
             machineTurnThread = null;
         }
     }
+    /**
+     * Marca la partida como finalizada y solicita detener ambos hilos.
+     */
     public void stop() {
 
         gameOver = true;
@@ -415,6 +569,9 @@ public class Game implements IGame {
         stopMachineTurn();
         stopClock();
     }
+    /**
+     * Inicia el cronómetro y programa sus notificaciones en JavaFX.
+     */
     private void startClock() {
 
         stopClock();
@@ -434,6 +591,9 @@ public class Game implements IGame {
         gameClockThread.start();
     }
 
+    /**
+     * Solicita detener el cronómetro y elimina su referencia.
+     */
     private void stopClock() {
 
         if (gameClockThread != null) {
