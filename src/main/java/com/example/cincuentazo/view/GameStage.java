@@ -29,9 +29,6 @@ public class GameStage extends Stage {
     private static final String CSS_PATH =
             "/com/example/cincuentazo/styles.css";
 
-    /** Raíz de la vista cargada. */
-    private final Parent root;
-
     /** Controlador que conecta la vista con el modelo. */
     private final GameController controller;
 
@@ -65,10 +62,9 @@ public class GameStage extends Stage {
                     "El archivo FXML no creó el GameController.");
         }
 
-        this.root = loadedRoot;
         this.controller = loadedController;
 
-        Scene scene = new Scene(root);
+        Scene scene = new Scene(loadedRoot);
         URL css = getClass().getResource(CSS_PATH);
         if (css != null) {
             scene.getStylesheets().add(css.toExternalForm());
@@ -87,23 +83,5 @@ public class GameStage extends Stage {
         });
 
         controller.startGame(this, machines);
-    }
-
-    /**
-     * Devuelve la raíz de la vista cargada.
-     *
-     * @return nodo raíz del archivo {@code game-view.fxml}
-     */
-    public Parent getRoot() {
-        return root;
-    }
-
-    /**
-     * Devuelve el controlador de la partida.
-     *
-     * @return controlador conectado con el modelo
-     */
-    public GameController getController() {
-        return controller;
     }
 }

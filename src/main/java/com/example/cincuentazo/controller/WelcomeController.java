@@ -77,8 +77,8 @@ public class WelcomeController {
      * Maneja el clic en el botón "Iniciar juego".
      * <p>
      * Valida que se haya elegido una cantidad de máquinas entre 1 y 3,
-     * oculta la ventana de inicio y abre la ventana de juego conectada con el
-     * modelo.
+     * crea la ventana de juego y, solo si se creó correctamente, oculta la
+     * ventana de inicio y muestra la partida.
      *
      * @param event evento generado por el botón
      */
@@ -93,8 +93,8 @@ public class WelcomeController {
         statusLabel.setText("Partida preparada con " + machines
                 + (machines == 1 ? " máquina." : " máquinas."));
 
-        WelcomeStage.getInstance().hide();
         GameStage gameStage = new GameStage(machines);
+        WelcomeStage.getInstance().hide();
         gameStage.show();
     }
 }

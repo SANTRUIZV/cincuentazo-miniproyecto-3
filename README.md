@@ -47,8 +47,11 @@ Requisitos: JDK 17 o superior y Maven (IntelliJ IDEA ya trae Maven).
 - **Pruebas unitarias:**
 
   ```bash
-  mvn test
+  mvn clean test
   ```
+
+  La suite incluye pruebas de cartas, mazo, mesa, jugadores, flujo de partida,
+  controladores y vista. Al cierre de J7 se ejecutaron **67 pruebas** sin fallos.
 
 Para generar la documentación Javadoc en IntelliJ: **Tools → Generate JavaDoc...**, elegir la carpeta de salida `javadoc/` (está en el `.gitignore`) y en *Other command line arguments* poner `-encoding UTF-8`.
 
@@ -77,7 +80,16 @@ src/main/java/com/example/cincuentazo/
 src/test/java/com/example/cincuentazo/
 ├── CardTest.java
 ├── DeckTest.java
-└── GameTest.java
+├── model/
+│   ├── deck/TableTest.java
+│   ├── game/GameTest.java
+│   ├── game/GameFlowTest.java
+│   └── player/PlayerStrategyTest.java
+├── controller/
+│   ├── ControllerSafetyTest.java
+│   └── CardClickAdapterTest.java
+└── view/
+    └── CardViewTest.java
 ```
 
 ## Requisitos del enunciado
@@ -86,14 +98,14 @@ src/test/java/com/example/cincuentazo/
 |---|---|
 | Interfaz gráfica con UX/UI | Ventana de inicio y ventana de juego, `styles.css` e imágenes de las cartas |
 | Arquitectura MVC | Paquetes `model`, `view` y `controller` |
-| Javadoc | Todas las clases y métodos están documentados |
+| Javadoc | Clases y métodos documentados con Javadoc en español; `package-info.java` en `model.card`, `model.deck`, `model.exceptions`, `view`, `view.alert` y `controller` |
 | Git y GitHub | Ramas `SRV`, `JLV` y `JMC`, con Pull Requests hacia `main` |
 | Excepción marcada | `InvalidCardPlayException extends Exception`, la lanza `Table.play` |
 | Excepción no marcada | `EmptyDeckException extends RuntimeException`, la lanza `Deck.draw`; también `IllegalArgumentException` al validar datos |
 | Excepciones propias | `InvalidCardPlayException` y `EmptyDeckException` |
 | Uso de `finally` | `Deck.refillFrom`: siempre vacía la lista de cartas de la mesa |
 | Dos hilos | `MachineTurnThread` (turno de la máquina, 2 a 4 s) y `GameClockThread` (cronómetro) |
-| Tres clases de pruebas | `CardTest`, `DeckTest` y `GameTest` (JUnit 5) |
+| Clases de pruebas (JUnit 5) | `CardTest`, `DeckTest`, `TableTest`, `GameTest`, `GameFlowTest`, `PlayerStrategyTest`, `ControllerSafetyTest`, `CardClickAdapterTest` y `CardViewTest` |
 | Estructuras de datos | `Deque` en el mazo, `Stack` en la mesa y `ArrayList` en las manos |
 
 ## Patrones de diseño

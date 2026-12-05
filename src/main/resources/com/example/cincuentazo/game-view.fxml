@@ -20,7 +20,6 @@
 <BorderPane xmlns="http://javafx.com/javafx/21"
             xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="com.example.cincuentazo.controller.GameController"
-            fx:id="gameRoot"
             prefWidth="1100.0" prefHeight="760.0"
             styleClass="game-root">
 
